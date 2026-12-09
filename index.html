@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Type Fighter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #ffd23f;
+        --bg-deep: #f5b921;
+        --panel: #fffdf4;
+        --panel-2: #ffe9a8;
+        --ink: #1b1b2f;
+        --ink-soft: #4a4a63;
+        --accent: #e63946;
+        --accent-dark: #b91f2e;
+        --blue: #2a6fdb;
+        --green: #2fbf71;
+        --gold: #ffb703;
+        --hp-p: #2fbf71;
+        --hp-e: #e63946;
+        --shadow: rgba(27, 27, 47, 0.9);
+        --arena-1: #ffe259;
+        --arena-2: #ffa751;
+        --floor: #8a5a2b;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #12122b;
+          --bg-deep: #0b0b1e;
+          --panel: #1e1e3f;
+          --panel-2: #2a2a52;
+          --ink: #f5f2e8;
+          --ink-soft: #b9b9d4;
+          --accent: #ff5964;
+          --accent-dark: #d63a47;
+          --blue: #4dabff;
+          --green: #3ddc84;
+          --gold: #ffc93c;
+          --shadow: rgba(0, 0, 0, 0.85);
+          --arena-1: #2b2b5e;
+          --arena-2: #191938;
+          --floor: #3a2c50;
+        }
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        background:
+          radial-gradient(circle, rgba(27,27,47,0.10) 1.6px, transparent 1.7px) 0 0 / 22px 22px,
+          linear-gradient(180deg, var(--bg), var(--bg-deep));
+        color: var(--ink);
+        min-height: 100vh;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .wrap { max-width: 480px; margin: 0 auto; padding: 14px 14px 28px; }
+      .display { font-family: "Bangers", "Nunito", sans-serif; letter-spacing: 0.04em; font-weight: 400; }
+
+      /* ---------- shared comic bits ---------- */
+      .card {
+        background: var(--panel);
+        border: 3px solid var(--ink);
+        border-radius: 14px;
+        box-shadow: 5px 5px 0 var(--shadow);
+      }
+      .btn {
+        font-family: "Bangers", "Nunito", sans-serif;
+        letter-spacing: 0.06em;
+        border: 3px solid var(--ink);
+        border-radius: 12px;
+        cursor: pointer;
+        color: #fff;
+        background: var(--accent);
+        box-shadow: 0 5px 0 var(--shadow);
+        transition: transform 0.06s ease, box-shadow 0.06s ease;
+        min-height: 52px;
+      }
+      .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--shadow); }
+      .btn-blue { background: var(--blue); }
+      .btn-ghost { background: var(--panel); color: var(--ink); }
+
+      /* ---------- menu ---------- */
+      .logo { text-align: center; margin: 10px 0 2px; }
+      .logo .type {
+        display: block;
+        font-size: 64px;
+        line-height: 0.9;
+        color: var(--panel);
+        -webkit-text-stroke: 2px var(--ink);
+        text-shadow: 4px 4px 0 var(--accent), 8px 8px 0 var(--shadow);
+        transform: rotate(-2deg);
+      }
+      .logo .fighter {
+        display: block;
+        font-size: 64px;
+        line-height: 0.9;
+        color: var(--gold);
+        -webkit-text-stroke: 2px var(--ink);
+        text-shadow: 4px 4px 0 var(--blue), 8px 8px 0 var(--shadow);
+        transform: rotate(-2deg);
+      }
+      .tagline { text-align: center; font-weight: 900; color: var(--ink-soft); margin: 10px 0 16px; font-size: 15px; }
+      .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+      .stat { padding: 8px 4px 6px; text-align: center; }
+      .stat .num { font-family: "Bangers", sans-serif; font-size: 26px; line-height: 1; }
+      .stat .lbl { font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin-top: 3px; }
+      .section-title { font-family: "Bangers", sans-serif; font-size: 24px; margin: 18px 2px 8px; letter-spacing: 0.05em; }
+      .ladder-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 8px; }
+      .ladder-row .thumb { width: 52px; height: 62px; flex: 0 0 auto; }
+      .ladder-row .thumb svg { width: 100%; height: 100%; }
+      .ladder-row .fname { font-family: "Bangers", sans-serif; font-size: 22px; line-height: 1; }
+      .ladder-row .ftitle { font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+      .ladder-row .diff { margin-left: auto; text-align: right; font-size: 11px; font-weight: 900; color: var(--ink-soft); text-transform: uppercase; }
+      .ladder-row .diff .stars { color: var(--gold); font-size: 14px; -webkit-text-stroke: 0.5px var(--ink); letter-spacing: 1px; }
+      .fight-btn { width: 100%; font-size: 34px; padding: 10px 0 6px; margin-top: 6px; }
+      .recent-row { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; margin-bottom: 6px; font-size: 13px; font-weight: 800; }
+      .recent-row .rres { font-family: "Bangers", sans-serif; font-size: 16px; letter-spacing: 0.04em; }
+      .recent-row .rmeta { color: var(--ink-soft); text-align: right; }
+      .empty-note { padding: 12px; text-align: center; font-weight: 800; color: var(--ink-soft); font-size: 13px; }
+      .howto { padding: 12px 14px; font-size: 13.5px; font-weight: 700; line-height: 1.55; margin-top: 14px; }
+      .howto b { color: var(--accent-dark); }
+      @media (prefers-color-scheme: dark) { .howto b { color: var(--gold); } }
+
+      /* ---------- fight screen ---------- */
+      .hidden { display: none !important; }
+      .hud { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: start; margin-bottom: 8px; }
+      .hp-block .who { font-family: "Bangers", sans-serif; font-size: 19px; line-height: 1; display: flex; justify-content: space-between; gap: 6px; }
+      .hp-block.right .who { flex-direction: row-reverse; }
+      .hp-track { height: 18px; border: 3px solid var(--ink); border-radius: 9px; background: var(--panel); overflow: hidden; margin-top: 3px; }
+      .hp-fill { height: 100%; width: 100%; transition: width 0.25s ease; }
+      .hp-fill.p { background: repeating-linear-gradient(45deg, var(--green), var(--green) 10px, #25a85c 10px, #25a85c 20px); }
+      .hp-fill.e { background: repeating-linear-gradient(45deg, var(--accent), var(--accent) 10px, #c22b39 10px, #c22b39 20px); float: right; }
+      .hp-fill.low { animation: hpblink 0.5s steps(2) infinite; }
+      @keyframes hpblink { 50% { filter: brightness(1.5); } }
+      .vs-badge { font-family: "Bangers", sans-serif; font-size: 22px; background: var(--gold); border: 3px solid var(--ink); border-radius: 50%; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; box-shadow: 3px 3px 0 var(--shadow); transform: rotate(-6deg); }
+      .round-label { text-align: center; font-weight: 900; font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-soft); margin: 2px 0 8px; }
+
+      .arena {
+        position: relative;
+        border: 3px solid var(--ink);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 5px 5px 0 var(--shadow);
+        background:
+          radial-gradient(circle, rgba(27,27,47,0.12) 1.6px, transparent 1.7px) 0 0 / 18px 18px,
+          linear-gradient(180deg, var(--arena-1) 0%, var(--arena-2) 78%, var(--floor) 78%, var(--floor) 100%);
+        height: 252px;
+      }
+      .arena.shake { animation: shake 0.28s ease; }
+      @keyframes shake {
+        0%, 100% { transform: translate(0, 0); }
+        20% { transform: translate(-6px, 2px); }
+        40% { transform: translate(6px, -2px); }
+        60% { transform: translate(-4px, -1px); }
+        80% { transform: translate(4px, 1px); }
+      }
+      .crowd { position: absolute; left: 0; right: 0; top: 6px; text-align: center; font-size: 15px; letter-spacing: 6px; opacity: 0.35; user-select: none; }
+      .fighter-slot { position: absolute; bottom: 34px; width: 148px; height: 178px; }
+      .fighter-slot svg { width: 100%; height: 100%; overflow: visible; }
+      .slot-player { left: 4%; }
+      .slot-enemy { right: 4%; }
+      .slot-enemy .fighter-art { transform: scaleX(-1); }
+      .fighter-art { width: 100%; height: 100%; transform-origin: 50% 92%; }
+      .fighter-art.idle { animation: bob 1.6s ease-in-out infinite; }
+      @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+      .slot-enemy .fighter-art.idle { animation: bobflip 1.6s ease-in-out infinite; }
+      @keyframes bobflip { 0%, 100% { transform: scaleX(-1) translateY(0); } 50% { transform: scaleX(-1) translateY(-5px); } }
+      .fighter-art.lunge { animation: lunge 0.22s ease; }
+      .slot-enemy .fighter-art.lunge { animation: lungeflip 0.22s ease; }
+      @keyframes lunge { 0% { transform: translateX(0); } 40% { transform: translateX(26px) rotate(2deg); } 100% { transform: translateX(0); } }
+      @keyframes lungeflip { 0% { transform: scaleX(-1) translateX(0); } 40% { transform: scaleX(-1) translateX(26px) rotate(-2deg); } 100% { transform: scaleX(-1) translateX(0); } }
+      .fighter-art.flinch { animation: flinch 0.25s ease; }
+      .slot-enemy .fighter-art.flinch { animation: flinchflip 0.25s ease; }
+      @keyframes flinch { 0% { transform: translateX(0); } 35% { transform: translateX(-14px) rotate(-4deg); filter: brightness(2); } 100% { transform: translateX(0); } }
+      @keyframes flinchflip { 0% { transform: scaleX(-1) translateX(0); } 35% { transform: scaleX(-1) translateX(-14px) rotate(4deg); filter: brightness(2); } 100% { transform: scaleX(-1) translateX(0); } }
+      .fighter-art.ko { animation: kofall 0.7s ease forwards; }
+      .slot-enemy .fighter-art.ko { animation: kofallflip 0.7s ease forwards; }
+      @keyframes kofall { to { transform: rotate(-78deg) translateY(16px); opacity: 0.85; } }
+      @keyframes kofallflip { to { transform: scaleX(-1) rotate(-78deg) translateY(16px); opacity: 0.85; } }
+      .shadow-blob { position: absolute; bottom: 26px; width: 110px; height: 16px; border-radius: 50%; background: rgba(0,0,0,0.28); }
+      .slot-player .shadow-blob { left: 18px; } .slot-enemy .shadow-blob { right: 18px; }
+
+      .bubble {
+        position: absolute; top: 30px; max-width: 62%;
+        background: #fff; color: #1b1b2f; border: 3px solid #1b1b2f; border-radius: 12px;
+        padding: 6px 10px; font-weight: 900; font-size: 13.5px; line-height: 1.3;
+        box-shadow: 3px 3px 0 rgba(0,0,0,0.35); z-index: 5;
+        opacity: 0; transform: scale(0.7); transition: opacity 0.15s ease, transform 0.15s ease;
+        pointer-events: none;
+      }
+      .bubble.show { opacity: 1; transform: scale(1); }
+      .bubble.enemy { right: 10px; }
+      .bubble.enemy::after { content: ""; position: absolute; bottom: -11px; right: 34px; border: 6px solid transparent; border-top: 8px solid #1b1b2f; }
+      .bubble.player { left: 10px; }
+      .bubble.player::after { content: ""; position: absolute; bottom: -11px; left: 34px; border: 6px solid transparent; border-top: 8px solid #1b1b2f; }
+
+      .burst {
+        position: absolute; z-index: 6; pointer-events: none;
+        font-family: "Bangers", sans-serif; color: var(--gold);
+        -webkit-text-stroke: 1.5px var(--ink);
+        text-shadow: 2px 2px 0 var(--accent);
+        animation: burstpop 0.45s ease forwards;
+      }
+      @keyframes burstpop {
+        0% { transform: scale(0.3) rotate(-8deg); opacity: 0; }
+        40% { transform: scale(1.25) rotate(3deg); opacity: 1; }
+        100% { transform: scale(1) rotate(0deg); opacity: 0; }
+      }
+      .dmg-num {
+        position: absolute; z-index: 7; pointer-events: none;
+        font-family: "Bangers", sans-serif; font-size: 30px; color: #fff;
+        -webkit-text-stroke: 1.5px var(--ink); text-shadow: 2px 2px 0 var(--accent-dark);
+        animation: dmgfloat 0.8s ease-out forwards;
+      }
+      .dmg-num.hurt { color: #ffd7db; text-shadow: 2px 2px 0 #5e0d16; }
+      .dmg-num.special { color: var(--gold); font-size: 38px; }
+      @keyframes dmgfloat { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 20% { opacity: 1; transform: translateY(-8px) scale(1.15); } 100% { transform: translateY(-52px) scale(1); opacity: 0; } }
+      .ko-banner {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 8; pointer-events: none;
+      }
+      .ko-banner span {
+        font-family: "Bangers", sans-serif; font-size: 92px; color: var(--accent);
+        -webkit-text-stroke: 3px var(--ink); text-shadow: 5px 5px 0 var(--gold), 9px 9px 0 rgba(0,0,0,0.4);
+        transform: rotate(-6deg); animation: burstpop 0.5s ease;
+      }
+
+      .charge-wrap { margin-top: 10px; }
+      .charge-label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); margin-bottom: 3px; }
+      .charge-track { height: 14px; border: 3px solid var(--ink); border-radius: 8px; background: var(--panel); overflow: hidden; }
+      .charge-fill { height: 100%; width: 0%; background: repeating-linear-gradient(45deg, var(--accent), var(--accent) 8px, #ff8a5c 8px, #ff8a5c 16px); }
+      .charge-fill.danger { animation: hpblink 0.3s steps(2) infinite; }
+
+      .score-row { display: flex; gap: 8px; margin-top: 10px; }
+      .score-chip { flex: 1; text-align: center; padding: 6px 4px 4px; }
+      .score-chip .num { font-family: "Bangers", sans-serif; font-size: 24px; line-height: 1; }
+      .score-chip .lbl { font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+      .score-chip.combo-hot { background: var(--gold); }
+      .score-chip.combo-hot .lbl { color: #5c4300; }
+      @media (prefers-color-scheme: dark) { .score-chip.combo-hot { color: #1b1b2f; } .score-chip.combo-hot .lbl { color: #5c4300; } }
+
+      .word-card { margin-top: 10px; padding: 12px 12px 10px; text-align: center; }
+      .word-card .next-line { font-size: 12px; font-weight: 900; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.08em; }
+      .word-card .next-line b { color: var(--ink); }
+      .special-tag { display: inline-block; background: var(--gold); border: 2px solid var(--ink); border-radius: 999px; padding: 1px 10px; font-family: "Bangers", sans-serif; font-size: 15px; color: #1b1b2f; letter-spacing: 0.05em; margin-bottom: 2px; }
+      .the-word { font-family: "Bangers", sans-serif; font-size: 52px; line-height: 1.05; letter-spacing: 0.08em; min-height: 56px; }
+      .the-word .ch { color: var(--ink-soft); opacity: 0.45; }
+      .the-word .ch.done { color: var(--green); opacity: 1; }
+      .the-word .ch.now { color: var(--ink); opacity: 1; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 4px; }
+      .the-word .ch.bad { color: var(--accent); opacity: 1; }
+      #type-input {
+        width: 100%; margin-top: 10px; font-family: "Nunito", sans-serif; font-weight: 900;
+        font-size: 22px; text-align: center; letter-spacing: 0.14em; text-transform: lowercase;
+        padding: 12px 8px; border: 3px solid var(--ink); border-radius: 12px;
+        background: var(--panel); color: var(--ink); box-shadow: inset 3px 3px 0 rgba(0,0,0,0.08);
+        outline: none;
+      }
+      #type-input:focus { border-color: var(--blue); }
+      #type-input.err { animation: shake 0.22s ease; border-color: var(--accent); }
+      .input-hint { text-align: center; font-size: 12px; font-weight: 800; color: var(--ink-soft); margin-top: 6px; }
+      .quit-btn { width: 100%; margin-top: 12px; font-size: 19px; min-height: 44px; }
+
+      /* ---------- overlays ---------- */
+      .overlay {
+        position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+        background: rgba(10, 10, 25, 0.72); padding: 16px;
+      }
+      .overlay .sheet { width: 100%; max-width: 420px; padding: 18px 16px 16px; text-align: center; max-height: 92vh; overflow-y: auto; }
+      .overlay .big { font-family: "Bangers", sans-serif; font-size: 46px; line-height: 1; margin: 2px 0 6px; }
+      .overlay .sub { font-weight: 800; color: var(--ink-soft); font-size: 14px; line-height: 1.45; }
+      .overlay .intro-art { width: 128px; height: 152px; margin: 4px auto 2px; }
+      .overlay .intro-art svg { width: 100%; height: 100%; }
+      .overlay .taunt { font-family: "Bangers", sans-serif; font-size: 22px; letter-spacing: 0.03em; margin: 6px 0 2px; }
+      .overlay .btn { width: 100%; font-size: 26px; margin-top: 12px; padding: 8px 0 5px; }
+      .result-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+      .result-stats .stat { border: 2px solid var(--ink); border-radius: 10px; background: var(--panel-2); }
+      .newbest { display: inline-block; background: var(--gold); color: #1b1b2f; border: 2px solid var(--ink); border-radius: 999px; font-weight: 900; font-size: 12px; padding: 2px 10px; margin-top: 8px; text-transform: uppercase; letter-spacing: 0.06em; }
+      .count-num { font-family: "Bangers", sans-serif; font-size: 110px; line-height: 1; color: var(--gold); -webkit-text-stroke: 3px var(--ink); text-shadow: 5px 5px 0 var(--accent); text-align: center; }
+      .count-word { font-family: "Bangers", sans-serif; font-size: 64px; line-height: 1; color: var(--accent); -webkit-text-stroke: 2px var(--ink); text-shadow: 4px 4px 0 var(--gold); text-align: center; letter-spacing: 0.05em; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ============ MENU ============ -->
+      <section id="screen-menu">
+        <div class="logo">
+          <span class="type display">TYPE</span>
+          <span class="fighter display">FIGHTER</span>
+        </div>
+        <p class="tagline">Your keyboard is your fists. Type fast. Hit hard.</p>
+
+        <div class="stats-grid">
+          <div class="card stat"><div class="num" id="st-best-score">0</div><div class="lbl">Best score</div></div>
+          <div class="card stat"><div class="num" id="st-best-wpm">0</div><div class="lbl">Best WPM</div></div>
+          <div class="card stat"><div class="num" id="st-wins">0</div><div class="lbl">Belts won</div></div>
+          <div class="card stat"><div class="num" id="st-fights">0</div><div class="lbl">Runs</div></div>
+        </div>
+
+        <button class="btn fight-btn" id="btn-fight">FIGHT!</button>
+
+        <h2 class="section-title display">The Ladder</h2>
+        <div id="ladder"></div>
+
+        <h2 class="section-title display">Recent Fights</h2>
+        <div id="recent"></div>
+
+        <div class="card howto">
+          <b>How to play:</b> type the word on screen to throw a punch. Longer words hit harder.
+          Clean streaks build your <b>combo multiplier</b>, and every 5th word in a streak is a
+          <b>2× SPECIAL</b>. Watch the red charge bar — when it fills, your opponent strikes.
+          Beat all four fighters to take the belt. You recover <b>25 HP</b> between rounds.
+        </div>
+      </section>
+
+      <!-- ============ FIGHT ============ -->
+      <section id="screen-fight" class="hidden">
+        <div class="hud">
+          <div class="hp-block">
+            <div class="who"><span>YOU</span><span id="hp-p-num">100</span></div>
+            <div class="hp-track"><div class="hp-fill p" id="hp-p"></div></div>
+          </div>
+          <div class="vs-badge">VS</div>
+          <div class="hp-block right">
+            <div class="who"><span id="hp-e-num">100</span><span id="enemy-name">BIFF</span></div>
+            <div class="hp-track"><div class="hp-fill e" id="hp-e"></div></div>
+          </div>
+        </div>
+        <div class="round-label" id="round-label">Round 1 of 4</div>
+
+        <div class="arena" id="arena">
+          <div class="crowd">● ● ● ● ● ● ● ● ● ●</div>
+          <div class="bubble enemy" id="bubble-enemy"></div>
+          <div class="bubble player" id="bubble-player"></div>
+          <div class="fighter-slot slot-player">
+            <div class="shadow-blob"></div>
+            <div class="fighter-art idle" id="art-player"></div>
+          </div>
+          <div class="fighter-slot slot-enemy">
+            <div class="shadow-blob"></div>
+            <div class="fighter-art idle" id="art-enemy"></div>
+          </div>
+          <div class="ko-banner hidden" id="ko-banner"><span>K.O.!</span></div>
+        </div>
+
+        <div class="charge-wrap">
+          <div class="charge-label"><span id="charge-name">Biff is winding up…</span><span>Enemy attack</span></div>
+          <div class="charge-track"><div class="charge-fill" id="charge-fill"></div></div>
+        </div>
+
+        <div class="score-row">
+          <div class="card score-chip"><div class="num" id="ui-score">0</div><div class="lbl">Score</div></div>
+          <div class="card score-chip" id="combo-chip"><div class="num" id="ui-combo">×1.0</div><div class="lbl">Combo</div></div>
+          <div class="card score-chip"><div class="num" id="ui-wpm">0</div><div class="lbl">WPM</div></div>
+        </div>
+
+        <div class="card word-card">
+          <div id="special-tag" class="special-tag hidden">★ SPECIAL MOVE — 2× DAMAGE ★</div>
+          <div class="the-word" id="the-word"></div>
+          <div class="next-line">Next up: <b id="next-word">—</b></div>
+          <input id="type-input" type="text" autocomplete="off" autocapitalize="none" autocorrect="off"
+                 spellcheck="false" placeholder="type here…" aria-label="Type the word shown" />
+          <div class="input-hint">Tap the box and type the word. No need to press enter.</div>
+        </div>
+
+        <button class="btn btn-ghost quit-btn" id="btn-quit">Throw in the towel</button>
+      </section>
+    </div>
+
+    <!-- ============ INTRO OVERLAY ============ -->
+    <div class="overlay hidden" id="overlay-intro">
+      <div class="card sheet">
+        <div class="big display" id="intro-round">ROUND 1</div>
+        <div class="intro-art" id="intro-art"></div>
+        <div class="big display" id="intro-name" style="font-size:38px;">BIFF</div>
+        <div class="sub" id="intro-title">The Playground Bully</div>
+        <div class="taunt" id="intro-taunt">“…”</div>
+        <div class="sub" id="intro-hp-note"></div>
+        <button class="btn" id="btn-start-round">START FIGHT</button>
+      </div>
+    </div>
+
+    <!-- ============ COUNTDOWN OVERLAY ============ -->
+    <div class="overlay hidden" id="overlay-count">
+      <div>
+        <div class="count-num" id="count-num">3</div>
+        <div class="count-word hidden" id="count-word">FIGHT!</div>
+      </div>
+    </div>
+
+    <!-- ============ RESULT OVERLAY ============ -->
+    <div class="overlay hidden" id="overlay-result">
+      <div class="card sheet">
+        <div class="big display" id="result-title">CHAMPION!</div>
+        <div class="sub" id="result-sub"></div>
+        <div id="result-best"></div>
+        <div class="result-stats">
+          <div class="stat"><div class="num" id="r-score">0</div><div class="lbl">Score</div></div>
+          <div class="stat"><div class="num" id="r-wpm">0</div><div class="lbl">Avg WPM</div></div>
+          <div class="stat"><div class="num" id="r-combo">0</div><div class="lbl">Best streak</div></div>
+        </div>
+        <button class="btn" id="btn-again">FIGHT AGAIN</button>
+        <button class="btn btn-blue" id="btn-menu">BACK TO MENU</button>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      /* ================= FIGHTER ART (original comic-book SVG) ================= */
+      function fighterSVG(c) {
+        var hair = "";
+        if (c.hair === "buzz") hair = '<path d="M78 62 Q110 26 142 62 L142 52 Q110 30 78 52 Z" fill="' + c.hairColor + '"/>';
+        if (c.hair === "spiky") hair = '<path d="M76 60 L84 34 L96 52 L106 28 L118 50 L128 32 L140 54 L144 62 Q110 40 76 60 Z" fill="' + c.hairColor + '"/>';
+        if (c.hair === "mohawk") hair = '<path d="M100 58 L104 22 L112 44 L118 20 L124 46 L130 58 Q110 46 100 58 Z" fill="' + c.hairColor + '"/><path d="M78 64 Q110 34 142 64 L142 56 Q110 38 78 56 Z" fill="' + c.hairColor + '" opacity="0.55"/>';
+        if (c.hair === "fedora") hair = '<rect x="58" y="52" width="104" height="10" rx="5" fill="' + c.hairColor + '"/><path d="M76 54 L82 26 Q110 16 138 26 L144 54 Z" fill="' + c.hairColor + '"/><rect x="76" y="44" width="68" height="8" fill="#1b1b2f" opacity="0.35"/>';
+        if (c.hair === "slick") hair = '<path d="M76 62 Q78 30 112 28 Q144 30 144 62 Q130 44 108 44 Q86 46 76 62 Z" fill="' + c.hairColor + '"/>';
+        var extra = "";
+        if (c.extra === "beard") extra = '<path d="M82 96 Q84 128 110 130 Q136 128 138 96 Q128 116 110 116 Q92 116 82 96 Z" fill="' + c.hairColor + '"/>';
+        if (c.extra === "shades") extra = '<rect x="80" y="66" width="26" height="13" rx="4" fill="#14141f"/><rect x="114" y="66" width="26" height="13" rx="4" fill="#14141f"/><rect x="104" y="70" width="12" height="4" fill="#14141f"/>';
+        if (c.extra === "scar") extra = '<path d="M132 78 L140 94" stroke="#a33b2e" stroke-width="3" stroke-linecap="round"/>';
+        if (c.extra === "mask") extra = '<rect x="74" y="62" width="72" height="17" fill="' + c.accent + '"/><circle cx="95" cy="70" r="4.5" fill="#fff"/><circle cx="125" cy="70" r="4.5" fill="#fff"/>';
+        if (c.extra === "chain") extra = '<path d="M88 118 Q110 140 132 118" stroke="#ffb703" stroke-width="5" fill="none"/><circle cx="110" cy="136" r="6" fill="#ffb703" stroke="#b97e00" stroke-width="2"/>';
+        var mouth = '<rect x="98" y="98" width="24" height="7" rx="2" fill="#fff" stroke="#1b1b2f" stroke-width="2"/>';
+        if (c.mouth === "smirk") mouth = '<path d="M98 102 Q112 110 126 100" stroke="#1b1b2f" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+        if (c.mouth === "snarl") mouth = '<path d="M96 104 L104 97 L112 104 L120 97 L126 103" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+        var cigar = c.extra === "chain" ? '<rect x="122" y="100" width="16" height="5" rx="2" fill="#8a5a2b" transform="rotate(14 122 100)"/><circle cx="142" cy="96" r="3" fill="#c9c9c9" opacity="0.7"/><circle cx="147" cy="88" r="4.5" fill="#c9c9c9" opacity="0.45"/>' : "";
+        var eyes = c.extra === "shades" || c.extra === "mask" ? "" :
+          '<circle cx="95" cy="71" r="4.2" fill="#1b1b2f"/><circle cx="125" cy="71" r="4.2" fill="#1b1b2f"/>';
+        var brows = c.extra === "mask" ? "" :
+          '<path d="M84 60 L104 65" stroke="#1b1b2f" stroke-width="4" stroke-linecap="round"/><path d="M136 60 L116 65" stroke="#1b1b2f" stroke-width="4" stroke-linecap="round"/>';
+        return '' +
+        '<svg viewBox="0 0 220 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + c.name + '">' +
+          '<g transform="translate(110 0) scale(' + c.bulk + ' 1) translate(-110 0)">' +
+            /* back arm */
+            '<path d="M64 128 Q40 150 46 178" stroke="' + c.skin + '" stroke-width="17" fill="none" stroke-linecap="round"/>' +
+            '<circle cx="48" cy="186" r="17" fill="' + c.glove + '" stroke="#1b1b2f" stroke-width="3"/>' +
+            /* legs + shorts */
+            '<path d="M88 196 L84 240" stroke="' + c.skin + '" stroke-width="16" stroke-linecap="round"/>' +
+            '<path d="M132 196 L138 240" stroke="' + c.skin + '" stroke-width="16" stroke-linecap="round"/>' +
+            '<path d="M76 168 L144 168 L148 202 L118 202 L110 178 L102 202 L72 202 Z" fill="' + c.shorts + '" stroke="#1b1b2f" stroke-width="3" stroke-linejoin="round"/>' +
+            '<rect x="72" y="234" width="26" height="12" rx="4" fill="#1b1b2f"/>' +
+            '<rect x="126" y="234" width="26" height="12" rx="4" fill="#1b1b2f"/>' +
+            /* torso */
+            '<path d="M72 108 Q110 92 148 108 L144 172 Q110 182 76 172 Z" fill="' + c.shirt + '" stroke="#1b1b2f" stroke-width="3" stroke-linejoin="round"/>' +
+            (c.belt ? '<rect x="76" y="160" width="68" height="12" fill="#1b1b2f"/><rect x="100" y="159" width="20" height="14" rx="2" fill="#ffb703" stroke="#b97e00" stroke-width="2"/>' : '') +
+            /* front arm punching guard */
+            '<path d="M146 122 Q172 128 176 152" stroke="' + c.skin + '" stroke-width="17" fill="none" stroke-linecap="round"/>' +
+            '<circle cx="178" cy="160" r="19" fill="' + c.glove + '" stroke="#1b1b2f" stroke-width="3"/>' +
+            '<path d="M164 148 Q178 140 190 150" stroke="#1b1b2f" stroke-width="2.5" fill="none" opacity="0.4"/>' +
+            /* head */
+            '<path d="M110 108 L110 122" stroke="' + c.skin + '" stroke-width="14"/>' +
+            '<circle cx="110" cy="76" r="36" fill="' + c.skin + '" stroke="#1b1b2f" stroke-width="3"/>' +
+            '<path d="M76 84 Q74 96 82 98" fill="' + c.skin + '"/>' +
+            hair + brows + eyes + extra + mouth + cigar +
+          '</g>' +
+        '</svg>';
+      }
+
+      var PLAYER_ART = { name: "You", skin: "#f2b183", shirt: "#2a6fdb", shorts: "#1b3a6b", glove: "#e63946",
+        hair: "spiky", hairColor: "#3a2a1a", extra: "none", mouth: "grit", bulk: 1 };
+
+      /* ================= DATA ================= */
+      var FIGHTERS = [
+        {
+          name: "Biff", title: "The Playground Bully", diff: 1, hp: 80, atk: 8, chargeMs: 6200,
+          art: { name: "Biff", skin: "#f7c08a", shirt: "#e63946", shorts: "#5b4a2f", glove: "#2a6fdb",
+                 hair: "buzz", hairColor: "#6b4a1f", extra: "scar", mouth: "snarl", bulk: 1.12 },
+          intro: "Ha! A new kid to push around. Hope you brought lunch money!",
+          taunts: ["Oof! Lucky shot, shrimp!", "My grandma types faster!", "Hey! No fair, that one stung!", "I'm gonna sit on you!"],
+          hitTaunts: ["Take that, twerp!", "Bullied! Just like recess!"],
+          losing: "W-wait… since when do YOU hit back?!",
+          ko: "Okay okay! You can keep your lunch money…",
+          win: "Back of the line, loser! Biff rules this playground!",
+          words: ["punch","jab","kick","slam","fist","pow","bam","wham","sock","bash","thud","club","grip","iron","duck","roll","snap","step","block","hit"]
+        },
+        {
+          name: "Vex", title: "The Keyboard Phantom", diff: 2, hp: 105, atk: 10, chargeMs: 5200,
+          art: { name: "Vex", skin: "#d9a06b", shirt: "#5b2ee5", shorts: "#241b4d", glove: "#12c2a0",
+                 hair: "mohawk", hairColor: "#12c2a0", extra: "mask", mouth: "smirk", bulk: 0.94 },
+          intro: "You type in the light. I was born in the lag. Let's dance, ghost-hunter.",
+          taunts: ["Too slow. I saw that keystroke coming.", "Nice try. I dodge in milliseconds.", "Your fingers tremble. Cute.", "Error 404: your skills not found."],
+          hitTaunts: ["Vanish this!", "Struck from the shadows!"],
+          losing: "Impossible… my ping was perfect…",
+          ko: "System… shutting… down…",
+          win: "And just like that — you were never here. Vex wins.",
+          words: ["shadow","strike","venom","phantom","dodge","swift","glitch","cipher","vortex","sneak","blade","pixel","ghost","rapid","cloak","surge","drift","quiver","silent","hacker"]
+        },
+        {
+          name: "Bruno", title: "The Human Bulldozer", diff: 3, hp: 140, atk: 14, chargeMs: 5600,
+          art: { name: "Bruno", skin: "#c97e4e", shirt: "#2fbf71", shorts: "#37474f", glove: "#8a5a2b",
+                 hair: "bald", hairColor: "#2b2b2b", extra: "beard", mouth: "snarl", bulk: 1.3 },
+          intro: "Bruno does not dodge. Bruno does not run. Bruno simply… arrives.",
+          taunts: ["Was that a punch or a mosquito?", "Bruno felt nothing. Try again, bigger.", "You hit like wet noodle.", "HA! Bruno's beard blocked it."],
+          hitTaunts: ["CRUSH!", "Bruno says hello. With fist."],
+          losing: "Bruno… has never… been the small one…",
+          ko: "Timber…",
+          win: "Squashed. Like grape. Bruno is champion of squashing."
+        },
+        {
+          name: "Don Vito", title: "The Godfather of the Ring", diff: 4, hp: 175, atk: 16, chargeMs: 4400,
+          art: { name: "Don Vito", skin: "#e8b08a", shirt: "#23232e", shorts: "#23232e", glove: "#7a1f2b",
+                 hair: "fedora", hairColor: "#3a3a44", extra: "chain", mouth: "smirk", bulk: 1.18, belt: false },
+          intro: "You come to MY ring, on the day of my title fight, and ask for the belt? Bold. Foolish, but bold.",
+          taunts: ["I made you an offer. You refused. Now this.", "The family is… disappointed in your speed.", "You fight with respect. It will not save you.", "Every keystroke is a debt. I collect."],
+          hitTaunts: ["An offer your jaw can't refuse.", "This is business. Nothing personal."],
+          losing: "In all my years… no one typed like this…",
+          ko: "Leave the belt. Take the cannoli…",
+          win: "The belt stays in the family. It always stays in the family."
+        }
+      ];
+      FIGHTERS[2].words = ["boulder","crusher","hammer","thunder","mammoth","granite","avalanche","sledge","bulldozer","ironclad","rampage","fortress","quake","stomp","wrecking","colossal","titan","grizzly","anvil","sumo"];
+      FIGHTERS[3].words = ["vendetta","underboss","consigliere","juggernaut","uppercut","knockout","championship","heavyweight","counterpunch","silhouette","rhinestone","blackmail","godfather","omerta","syndicate","extortion","labyrinth","masquerade","kaleidoscope","thunderstorm"];
+
+      /* ================= STORAGE ================= */
+      var LS_KEY = "typefighter.v1.stats";
+      var stats = { bestScore: 0, bestWpm: 0, wins: 0, fights: 0, recent: [] };
+      try {
+        var raw = localStorage.getItem(LS_KEY);
+        if (raw) { var p = JSON.parse(raw); if (p && typeof p === "object") stats = Object.assign(stats, p); }
+      } catch (e) {}
+      function saveStats() { try { localStorage.setItem(LS_KEY, JSON.stringify(stats)); } catch (e) {} }
+
+      /* ================= HELPERS ================= */
+      function $(id) { return document.getElementById(id); }
+      function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+      function fmtDate(ts) {
+        var d = new Date(ts);
+        return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", " +
+               d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+      }
+
+      /* ================= GAME STATE ================= */
+      var G = null;
+      function newRun() {
+        return {
+          fighterIdx: 0, playerHp: 100, enemyHp: 0, score: 0,
+          streak: 0, bestStreak: 0, wordsDone: 0, runWords: 0,
+          chars: 0, fightMs: 0, charge: 0, lastTick: 0, timer: null,
+          current: "", next: "", wordDirty: false, active: false, lowTaunted: false
+        };
+      }
+      function comboMult() { return 1 + Math.min(G.streak, 10) * 0.1; }
+      function isSpecial() { return G.streak > 0 && (G.streak + 1) % 5 === 0; }
+      function curWpm() {
+        if (G.fightMs < 3000 || G.chars === 0) return 0;
+        return Math.round((G.chars / 5) / (G.fightMs / 60000));
+      }
+
+      /* ================= MENU ================= */
+      function renderMenu() {
+        $("st-best-score").textContent = stats.bestScore;
+        $("st-best-wpm").textContent = stats.bestWpm;
+        $("st-wins").textContent = stats.wins;
+        $("st-fights").textContent = stats.fights;
+        var lad = "";
+        FIGHTERS.forEach(function (f, i) {
+          var stars = "";
+          for (var s = 0; s < 4; s++) stars += s < f.diff ? "★" : "☆";
+          lad += '<div class="card ladder-row"><div class="thumb">' + fighterSVG(f.art) + '</div>' +
+            '<div><div class="fname">' + (i + 1) + ". " + f.name.toUpperCase() + '</div>' +
+            '<div class="ftitle">' + f.title + ' · ' + f.hp + ' HP</div></div>' +
+            '<div class="diff">Power<br><span class="stars">' + stars + '</span></div></div>';
+        });
+        $("ladder").innerHTML = lad;
+        if (!stats.recent.length) {
+          $("recent").innerHTML = '<div class="card empty-note">No fights yet. Your legend starts with the first punch.</div>';
+        } else {
+          $("recent").innerHTML = stats.recent.map(function (r) {
+            return '<div class="card recent-row"><span class="rres">' + r.result + '</span>' +
+              '<span class="rmeta">' + r.score + ' pts · ' + r.wpm + ' WPM<br>' + fmtDate(r.when) + '</span></div>';
+          }).join("");
+        }
+      }
+      function showScreen(name) {
+        $("screen-menu").classList.toggle("hidden", name !== "menu");
+        $("screen-fight").classList.toggle("hidden", name !== "fight");
+      }
+
+      /* ================= FIGHT FLOW ================= */
+      function startRun() {
+        G = newRun();
+        stats.fights += 1; saveStats();
+        showScreen("fight");
+        showIntro();
+      }
+      function showIntro() {
+        var f = FIGHTERS[G.fighterIdx];
+        $("intro-round").textContent = G.fighterIdx === 3 ? "FINAL — TITLE FIGHT" : "ROUND " + (G.fighterIdx + 1);
+        $("intro-art").innerHTML = fighterSVG(f.art);
+        $("intro-name").textContent = f.name.toUpperCase();
+        $("intro-title").textContent = f.title + " · " + f.hp + " HP · hits for " + f.atk;
+        $("intro-taunt").textContent = "“" + f.intro + "”";
+        $("intro-hp-note").textContent = G.fighterIdx === 0
+          ? "You step in fresh at 100 HP."
+          : "You recovered 25 HP. You step in at " + G.playerHp + " HP.";
+        $("overlay-intro").classList.remove("hidden");
+      }
+      function beginRound() {
+        $("overlay-intro").classList.add("hidden");
+        var f = FIGHTERS[G.fighterIdx];
+        G.enemyHp = f.hp;
+        G.streak = 0; G.wordsDone = 0; G.charge = 0; G.wordDirty = false; G.lowTaunted = false;
+        G.current = drawWord(f, null);
+        G.next = drawWord(f, G.current);
+        $("art-player").innerHTML = fighterSVG(PLAYER_ART);
+        $("art-enemy").innerHTML = fighterSVG(f.art);
+        $("art-player").className = "fighter-art idle";
+        $("art-enemy").className = "fighter-art idle";
+        $("ko-banner").classList.add("hidden");
+        $("enemy-name").textContent = f.name.toUpperCase();
+        $("round-label").textContent = (G.fighterIdx === 3 ? "Title fight" : "Round " + (G.fighterIdx + 1)) + " of 4 — vs " + f.name;
+        $("charge-name").textContent = f.name + " is winding up…";
+        $("type-input").value = "";
+        updateHUD(); renderWord();
+        runCountdown(function () {
+          G.active = true;
+          G.lastTick = Date.now();
+          G.timer = setInterval(tick, 50);
+          focusInput();
+          showBubble("enemy", f.intro.length > 90 ? pick(f.taunts) : f.intro, 2600);
+        });
+      }
+      function runCountdown(done) {
+        var ov = $("overlay-count"), num = $("count-num"), word = $("count-word");
+        ov.classList.remove("hidden"); word.classList.add("hidden"); num.classList.remove("hidden");
+        var steps = ["3", "2", "1"], i = 0;
+        num.textContent = steps[0];
+        var iv = setInterval(function () {
+          i++;
+          if (i < steps.length) { num.textContent = steps[i]; return; }
+          clearInterval(iv);
+          num.classList.add("hidden"); word.classList.remove("hidden");
+          setTimeout(function () { ov.classList.add("hidden"); done(); }, 550);
+        }, 600);
+      }
+      function drawWord(f, avoid) {
+        var w = pick(f.words), guard = 0;
+        while (w === avoid && guard++ < 12) w = pick(f.words);
+        return w;
+      }
+      function stopTimer() { if (G && G.timer) { clearInterval(G.timer); G.timer = null; } G.active = false; }
+
+      function tick() {
+        if (!G.active) return;
+        var now = Date.now(), dt = now - G.lastTick; G.lastTick = now;
+        var f = FIGHTERS[G.fighterIdx];
+        G.fightMs += dt;
+        G.charge += dt / f.chargeMs;
+        var pct = Math.min(G.charge, 1) * 100;
+        var fill = $("charge-fill");
+        fill.style.width = pct + "%";
+        fill.classList.toggle("danger", pct > 78);
+        $("ui-wpm").textContent = curWpm();
+        if (G.charge >= 1) enemyStrike();
+      }
+
+      function enemyStrike() {
+        var f = FIGHTERS[G.fighterIdx];
+        G.charge = 0;
+        G.playerHp = Math.max(0, G.playerHp - f.atk);
+        animateHit("enemy", "player", f.atk);
+        showBubble("enemy", pick(f.hitTaunts), 1500);
+        updateHUD();
+        if (G.playerHp <= 0) endRound(false);
+      }
+
+      function playerAttack() {
+        var f = FIGHTERS[G.fighterIdx];
+        var w = G.current;
+        var special = isSpecial();
+        var base = 3 + w.length * 2;
+        var dmg = Math.round(base * comboMult() * (special ? 2 : 1));
+        G.enemyHp = Math.max(0, G.enemyHp - dmg);
+        G.streak += 1; G.wordsDone += 1; G.runWords += 1;
+        G.bestStreak = Math.max(G.bestStreak, G.streak);
+        G.chars += w.length;
+        G.score += dmg * 10 + (special ? 50 : 0);
+        animateHit("player", "enemy", dmg, special);
+        if (special) burst($("arena"), "SPECIAL!", 44, 60, "34px");
+        if (G.enemyHp <= 0) { updateHUD(); endRound(true); return; }
+        if (!G.lowTaunted && G.enemyHp <= f.hp * 0.3) {
+          G.lowTaunted = true;
+          showBubble("enemy", f.losing, 2200);
+        } else if (Math.random() < 0.16) {
+          showBubble("enemy", pick(f.taunts), 1700);
+        }
+        G.current = G.next;
+        G.next = drawWord(f, G.current);
+        G.wordDirty = false;
+        $("type-input").value = "";
+        renderWord(); updateHUD();
+      }
+
+      function endRound(won) {
+        stopTimer();
+        var f = FIGHTERS[G.fighterIdx];
+        var loser = won ? "enemy" : "player";
+        var art = $(won ? "art-enemy" : "art-player");
+        art.className = "fighter-art ko";
+        $("ko-banner").classList.remove("hidden");
+        if (won) showBubble("enemy", f.ko, 2600); else showBubble("enemy", f.win, 2600);
+        $("type-input").blur();
+        setTimeout(function () {
+          if (won && G.fighterIdx < 3) {
+            G.score += 200;
+            G.playerHp = Math.min(100, G.playerHp + 25);
+            G.fighterIdx += 1;
+            showIntro();
+          } else {
+            finishRun(won);
+          }
+        }, 1900);
+      }
+
+      function finishRun(champion) {
+        var wpm = curWpm();
+        var isBestScore = G.score > stats.bestScore;
+        var isBestWpm = wpm > stats.bestWpm;
+        if (isBestScore) stats.bestScore = G.score;
+        if (isBestWpm) stats.bestWpm = wpm;
+        if (champion) stats.wins += 1;
+        var result = champion ? "★ CHAMPION" : "Lost to " + FIGHTERS[G.fighterIdx].name;
+        stats.recent.unshift({ result: result, score: G.score, wpm: wpm, when: Date.now() });
+        stats.recent = stats.recent.slice(0, 5);
+        saveStats();
+        $("result-title").textContent = champion ? "CHAMPION!" : "K.O.'D!";
+        $("result-sub").textContent = champion
+          ? "You beat the whole ladder and took Don Vito's belt. The crowd goes wild!"
+          : FIGHTERS[G.fighterIdx].name + " put you down in " + (G.fighterIdx === 3 ? "the title fight" : "round " + (G.fighterIdx + 1)) + ". Shake it off and run it back.";
+        var bestBits = [];
+        if (isBestScore) bestBits.push("New best score!");
+        if (isBestWpm) bestBits.push("New best WPM!");
+        $("result-best").innerHTML = bestBits.length ? '<span class="newbest">' + bestBits.join(" · ") + '</span>' : "";
+        $("r-score").textContent = G.score;
+        $("r-wpm").textContent = wpm;
+        $("r-combo").textContent = G.bestStreak;
+        $("overlay-result").classList.remove("hidden");
+      }
+
+      /* ================= FX ================= */
+      function animateHit(attacker, victim, dmg, special) {
+        var aArt = $(attacker === "player" ? "art-player" : "art-enemy");
+        var vArt = $(victim === "player" ? "art-player" : "art-enemy");
+        aArt.classList.remove("idle"); aArt.classList.add("lunge");
+        vArt.classList.remove("idle"); vArt.classList.add("flinch");
+        $("arena").classList.remove("shake"); void $("arena").offsetWidth; $("arena").classList.add("shake");
+        var arena = $("arena");
+        var num = document.createElement("div");
+        num.className = "dmg-num" + (victim === "player" ? " hurt" : "") + (special ? " special" : "");
+        num.textContent = "-" + dmg;
+        num.style.left = (victim === "player" ? 12 + Math.random() * 10 : 58 + Math.random() * 12) + "%";
+        num.style.top = (26 + Math.random() * 14) + "%";
+        arena.appendChild(num);
+        setTimeout(function () { num.remove(); }, 820);
+        var words = ["POW!", "BAM!", "WHAM!", "SMACK!", "BOOM!", "THWACK!"];
+        burst(arena, special ? "KAPOW!" : pick(words), victim === "player" ? 16 : 56, 34, special ? "40px" : "30px");
+        setTimeout(function () {
+          aArt.classList.remove("lunge"); aArt.classList.add("idle");
+          vArt.classList.remove("flinch"); vArt.classList.add("idle");
+        }, 300);
+      }
+      function burst(arena, text, leftPct, topPct, size) {
+        var b = document.createElement("div");
+        b.className = "burst";
+        b.textContent = text;
+        b.style.left = leftPct + "%"; b.style.top = topPct + "%"; b.style.fontSize = size;
+        arena.appendChild(b);
+        setTimeout(function () { b.remove(); }, 470);
+      }
+      var bubbleTimer = null;
+      function showBubble(side, text, ms) {
+        var b = $(side === "enemy" ? "bubble-enemy" : "bubble-player");
+        b.textContent = "“" + text + "”";
+        b.classList.add("show");
+        if (bubbleTimer) clearTimeout(bubbleTimer);
+        bubbleTimer = setTimeout(function () { b.classList.remove("show"); }, ms || 1800);
+      }
+
+      /* ================= HUD / WORD ================= */
+      function updateHUD() {
+        var f = FIGHTERS[G.fighterIdx];
+        $("hp-p").style.width = G.playerHp + "%";
+        $("hp-p-num").textContent = G.playerHp;
+        $("hp-p").classList.toggle("low", G.playerHp <= 25);
+        var epct = Math.max(0, Math.round(G.enemyHp / f.hp * 100));
+        $("hp-e").style.width = epct + "%";
+        $("hp-e-num").textContent = G.enemyHp;
+        $("hp-e").classList.toggle("low", epct <= 25);
+        $("ui-score").textContent = G.score;
+        $("ui-combo").textContent = "×" + comboMult().toFixed(1);
+        $("combo-chip").classList.toggle("combo-hot", G.streak >= 3);
+        $("charge-fill").style.width = (G.charge * 100) + "%";
+      }
+      function renderWord() {
+        var typed = $("type-input").value.toLowerCase();
+        var w = G.current, html = "";
+        for (var i = 0; i < w.length; i++) {
+          var cls = "ch";
+          if (i < typed.length) cls += typed[i] === w[i] ? " done" : " bad";
+          else if (i === typed.length) cls += " now";
+          html += '<span class="' + cls + '">' + w[i] + '</span>';
+        }
+        $("the-word").innerHTML = html;
+        $("next-word").textContent = G.next;
+        $("special-tag").classList.toggle("hidden", !isSpecial());
+      }
+
+      /* ================= INPUT ================= */
+      var input = $("type-input");
+      function focusInput() { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }
+      input.addEventListener("input", function () {
+        if (!G || !G.active) return;
+        var v = input.value.toLowerCase().replace(/[^a-z]/g, "");
+        if (v !== input.value) input.value = v;
+        if (v.length > G.current.length) { input.value = v.slice(0, G.current.length); v = input.value; }
+        if (v.length && v !== G.current.slice(0, v.length)) {
+          if (!G.wordDirty) {
+            G.wordDirty = true;
+            if (G.streak >= 3) showBubble("player", "Combo broken!", 900);
+            G.streak = 0;
+            input.classList.remove("err"); void input.offsetWidth; input.classList.add("err");
+            updateHUD();
+          }
+        }
+        renderWord();
+        if (v === G.current) playerAttack();
+      });
+      input.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+      $("arena").addEventListener("click", function () { if (G && G.active) focusInput(); });
+
+      /* ================= BUTTONS ================= */
+      $("btn-fight").addEventListener("click", startRun);
+      $("btn-start-round").addEventListener("click", beginRound);
+      $("btn-quit").addEventListener("click", function () {
+        if (!G) return;
+        stopTimer();
+        var wpm = curWpm();
+        if (G.runWords > 0 || G.score > 0) {
+          if (G.score > stats.bestScore) stats.bestScore = G.score;
+          if (wpm > stats.bestWpm) stats.bestWpm = wpm;
+          stats.recent.unshift({ result: "Quit vs " + FIGHTERS[G.fighterIdx].name, score: G.score, wpm: wpm, when: Date.now() });
+          stats.recent = stats.recent.slice(0, 5);
+          saveStats();
+        }
+        G = null;
+        renderMenu(); showScreen("menu");
+      });
+      $("btn-again").addEventListener("click", function () {
+        $("overlay-result").classList.add("hidden");
+        startRun();
+      });
+      $("btn-menu").addEventListener("click", function () {
+        $("overlay-result").classList.add("hidden");
+        G = null;
+        renderMenu(); showScreen("menu");
+      });
+
+      renderMenu();
+    </script>
+  </body>
+</html>
